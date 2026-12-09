@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product Catalogue – SQL vs NoSQL demo</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2430; --muted:#667085; --line:#e3e6ea; --accent:#1f6feb; --bad:#c62828; --ok:#2e7d32; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#1d2430; color:#fff; padding:14px 24px; display:flex; align-items:center; gap:16px; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  .badge { padding:3px 10px; border-radius:999px; font-size:13px; font-weight:600; }
+  .badge.postgresql { background:#336791; } .badge.mongodb { background:#13aa52; }
+  main { display:grid; grid-template-columns: 1.4fr 1fr; gap:20px; padding:20px 24px; max-width:1400px; margin:auto; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  .filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  input, select, textarea { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  textarea { width:100%; min-height:60px; }
+  button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button.danger { background:var(--bad); border-color:var(--bad); }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:13px; }
+  tr.row:hover { background:#f0f4ff; cursor:pointer; }
+  .tag { display:inline-block; background:#eef2f7; border-radius:4px; padding:1px 6px; margin:1px; font-size:12px; }
+  .form-grid { display:grid; grid-template-columns: 1fr 1fr; gap:8px; }
+  .form-grid label { display:flex; flex-direction:column; font-size:13px; color:var(--muted); gap:3px; }
+  .full { grid-column: 1 / -1; }
+  .msg { margin-top:10px; padding:8px 10px; border-radius:6px; font-size:14px; white-space:pre-wrap; display:none; }
+  .msg.error { display:block; background:#fdecea; color:var(--bad); }
+  .msg.success { display:block; background:#e8f5e9; color:var(--ok); }
+  pre { background:#0f1720; color:#d6e2f0; padding:10px; border-radius:6px; overflow:auto; font-size:12px; max-height:260px; }
+  .stats td, .stats th { text-align:right; } .stats td:first-child, .stats th:first-child { text-align:left; }
+  .loading { color:var(--muted); font-style:italic; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Product Catalogue</h1>
+  <span id="engine" class="badge">…</span>
+  <span style="opacity:.7;font-size:13px">Same REST API · interchangeable persistence adapter</span>
+</header>
+<main>
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <section>
+      <h2>Products</h2>
+      <div class="filters">
+        <input id="f-q" placeholder="Search name/description">
+        <select id="f-category"><option value="">All categories</option></select>
+        <input id="f-min" type="number" step="0.01" placeholder="Min price" style="width:110px">
+        <input id="f-max" type="number" step="0.01" placeholder="Max price" style="width:110px">
+        <input id="f-tag" placeholder="Tag" style="width:110px">
+        <button onclick="loadProducts()">Filter</button>
+        <button class="secondary" onclick="resetFilters()">Reset</button>
+      </div>
+      <div id="list-status" class="loading">Loading…</div>
+      <table id="products"><thead><tr><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Tags</th><th>Rating</th></tr></thead><tbody></tbody></table>
+    </section>
+    <section>
+      <h2>Statistics per category <span style="color:var(--muted);font-weight:400">(SQL GROUP BY vs MongoDB $group)</span></h2>
+      <table class="stats" id="stats"><thead><tr><th>Category</th><th>Products</th><th>Avg price</th><th>Total stock</th></tr></thead><tbody></tbody></table>
+    </section>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <section>
+      <h2 id="form-title">New product</h2>
+      <form id="product-form" class="form-grid" novalidate>
+        <input type="hidden" id="p-id">
+        <label class="full">Name<input id="p-name"></label>
+        <label class="full">Description<textarea id="p-description"></textarea></label>
+        <label>Price (PLN)<input id="p-price" type="number" step="0.01"></label>
+        <label>Stock<input id="p-stock" type="number"></label>
+        <label>Category<select id="p-category"></select></label>
+        <label>Tags (comma separated)<input id="p-tags"></label>
+        <label class="full">Attributes (JSON object)<textarea id="p-attributes">{}</textarea></label>
+        <div class="full" style="display:flex;gap:8px">
+          <button type="submit">Save</button>
+          <button type="button" class="secondary" onclick="clearForm()">New</button>
+          <button type="button" class="danger" id="delete-btn" style="display:none" onclick="deleteProduct()">Delete</button>
+        </div>
+      </form>
+      <div id="form-msg" class="msg"></div>
+    </section>
+    <section id="detail-section" style="display:none">
+      <h2>Reviews <span id="detail-name" style="color:var(--muted);font-weight:400"></span></h2>
+      <div id="reviews"></div>
+      <form id="review-form" class="form-grid" style="margin-top:10px" novalidate>
+        <label>Author<input id="r-author"></label>
+        <label>Rating (1-5)<input id="r-rating" type="number" min="1" max="5"></label>
+        <label class="full">Comment<input id="r-comment"></label>
+        <div class="full"><button type="submit">Add review</button></div>
+      </form>
+      <div id="review-msg" class="msg"></div>
+      <h2 style="margin-top:14px">Raw JSON response</h2>
+      <pre id="raw"></pre>
+    </section>
+  </div>
+</main>
+<script>
+const API = '/api';
+let current = null;
+
+async function api(path, options = {}) {
+  const res = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...options });
+  if (res.status === 204) return null;
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const fields = body && body.fieldErrors ? Object.entries(body.fieldErrors).map(([k, v]) => `• ${k}: ${v}`).join('\n') : '';
+    throw new Error(`${res.status} ${body ? body.message : res.statusText}${fields ? '\n' + fields : ''}`);
+  }
+  return body;
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+function show(el, text, kind) { el.textContent = text; el.className = 'msg ' + kind; }
+
+async function init() {
+  const info = await api('/info');
+  $('engine').textContent = info.engine; $('engine').className = 'badge ' + info.engine;
+  const cats = await api('/categories');
+  for (const c of cats) {
+    $('f-category').insertAdjacentHTML('beforeend', `<option value="${esc(c.id)}">${esc(c.name)}</option>`);
+    $('p-category').insertAdjacentHTML('beforeend', `<option value="${esc(c.id)}">${esc(c.name)}</option>`);
+  }
+  await Promise.all([loadProducts(), loadStats()]);
+}
+
+async function loadProducts() {
+  const p = new URLSearchParams();
+  if ($('f-q').value) p.set('q', $('f-q').value);
+  if ($('f-category').value) p.set('categoryId', $('f-category').value);
+  if ($('f-min').value) p.set('minPrice', $('f-min').value);
+  if ($('f-max').value) p.set('maxPrice', $('f-max').value);
+  if ($('f-tag').value) p.set('tag', $('f-tag').value);
+  $('list-status').style.display = 'block'; $('list-status').textContent = 'Loading…';
+  try {
+    const items = await api('/products' + (p.toString() ? '?' + p : ''));
+    $('list-status').style.display = items.length ? 'none' : 'block';
+    $('list-status').textContent = 'No products match the filter.';
+    $('products').querySelector('tbody').innerHTML = items.map(i => `
+      <tr class="row" onclick="select('${esc(i.id)}')">
+        <td>${esc(i.name)}</td><td>${esc(i.category.name)}</td><td>${Number(i.price).toFixed(2)}</td>
+        <td>${i.stock}</td><td>${i.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</td>
+        <td>${i.reviews.length ? i.averageRating.toFixed(1) + ' (' + i.reviews.length + ')' : '–'}</td>
+      </tr>`).join('');
+  } catch (e) { $('list-status').textContent = 'Error: ' + e.message; }
+}
+
+async function loadStats() {
+  const s = await api('/stats/categories');
+  $('stats').querySelector('tbody').innerHTML = s.map(r =>
+    `<tr><td>${esc(r.categoryName)}</td><td>${r.productCount}</td><td>${Number(r.averagePrice).toFixed(2)}</td><td>${r.totalStock}</td></tr>`).join('');
+}
+
+async function select(id) {
+  try {
+    current = await api('/products/' + encodeURIComponent(id));
+    $('form-title').textContent = 'Edit product';
+    $('p-id').value = current.id; $('p-name').value = current.name; $('p-description').value = current.description ?? '';
+    $('p-price').value = current.price; $('p-stock').value = current.stock; $('p-category').value = current.category.id;
+    $('p-tags').value = current.tags.join(', '); $('p-attributes').value = JSON.stringify(current.attributes, null, 2);
+    $('delete-btn').style.display = 'inline-block';
+    renderDetail();
+  } catch (e) { show($('form-msg'), e.message, 'error'); }
+}
+
+function renderDetail() {
+  $('detail-section').style.display = 'block';
+  $('detail-name').textContent = '– ' + current.name;
+  $('reviews').innerHTML = current.reviews.length ? current.reviews.map(r =>
+    `<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</b> ${esc(r.author)}<br><span style="color:var(--muted)">${esc(r.comment)}</span></div>`).join('')
+    : '<div class="loading">No reviews yet.</div>';
+  $('raw').textContent = JSON.stringify(current, null, 2);
+}
+
+function clearForm() {
+  current = null; $('product-form').reset(); $('p-id').value = ''; $('p-attributes').value = '{}';
+  $('form-title').textContent = 'New product'; $('delete-btn').style.display = 'none';
+  $('detail-section').style.display = 'none'; $('form-msg').className = 'msg';
+}
+
+$('product-form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  let attributes;
+  try { attributes = JSON.parse($('p-attributes').value || '{}'); }
+  catch { return show($('form-msg'), 'Attributes must be valid JSON', 'error'); }
+  const body = {
+    name: $('p-name').value, description: $('p-description').value,
+    price: $('p-price').value === '' ? null : Number($('p-price').value),
+    stock: $('p-stock').value === '' ? null : Number($('p-stock').value),
+    categoryId: $('p-category').value,
+    tags: $('p-tags').value.split(',').map(t => t.trim()).filter(Boolean), attributes
+  };
+  const id = $('p-id').value;
+  try {
+    const saved = await api(id ? '/products/' + encodeURIComponent(id) : '/products', { method: id ? 'PUT' : 'POST', body: JSON.stringify(body) });
+    show($('form-msg'), (id ? 'Updated' : 'Created') + ' product ' + saved.id, 'success');
+    await Promise.all([loadProducts(), loadStats()]); await select(saved.id);
+  } catch (e) { show($('form-msg'), e.message, 'error'); }
+});
+
+async function deleteProduct() {
+  if (!current) return;
+  try {
+    await api('/products/' + encodeURIComponent(current.id), { method: 'DELETE' });
+    const name = current.name; clearForm(); show($('form-msg'), 'Deleted ' + name, 'success');
+    await Promise.all([loadProducts(), loadStats()]);
+  } catch (e) { show($('form-msg'), e.message, 'error'); }
+}
+
+$('review-form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const body = { author: $('r-author').value, rating: $('r-rating').value === '' ? null : Number($('r-rating').value), comment: $('r-comment').value };
+  try {
+    current = await api('/products/' + encodeURIComponent(current.id) + '/reviews', { method: 'POST', body: JSON.stringify(body) });
+    $('review-form').reset(); show($('review-msg'), 'Review added', 'success'); renderDetail(); loadProducts();
+  } catch (e) { show($('review-msg'), e.message, 'error'); }
+});
+
+function resetFilters() { ['f-q','f-category','f-min','f-max','f-tag'].forEach(i => $(i).value = ''); loadProducts(); }
+init().catch(e => { $('list-status').textContent = 'Cannot reach the API: ' + e.message; });
+</script>
+</body>
+</html>
