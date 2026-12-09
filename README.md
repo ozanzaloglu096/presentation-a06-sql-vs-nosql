@@ -37,7 +37,24 @@ After the presentation a viewer should be able to:
 
 ## Contents and timestamps
 
-TIMESTAMPS
+- 00:00 Introduction: team, learning objectives, agenda, problem statement
+- 07:40 Part 2 – Theory: relational model, schema, joins and N+1
+- 13:16 Document model, embedding vs referencing, denormalisation, relationship patterns
+- 23:37 Schema evolution, querying, aggregation, indexes
+- 30:59 Transactions, design exercise (online order), consistency/CAP, scaling
+- 38:19 When to choose which, common mistakes, decision guide
+- 43:22 Part 3 – Architecture: layers, persistence port, domain records, request flow
+- 52:34 REST API contract, validation, error handling, physical models, configuration
+- 1:01:05 Part 4 – Code walkthrough: bootstrap, Maven, controller, service
+- 1:08:27 SQL adapter (dynamic filters, N+1 avoidance, transactions)
+- 1:11:46 MongoDB adapter (filters, $push, aggregation, mapping, indexes and seeding)
+- 1:18:44 Live demo: two instances, UI, validation errors, CRUD and filters, curl
+- 1:27:50 Live comparison: psql queries, MongoDB queries, execution plans, measurement
+- 1:35:08 Extensions: PostgreSQL JSONB, MongoDB $jsonSchema validator, injection security
+- 1:40:09 Part 5 – Testing strategy, shared contract suite, results, clean-checkout run
+- 1:46:57 Deployment options, deployment status, troubleshooting
+- 1:51:40 Part 6 – Comparison table, key takeaways, FAQ
+- 1:58:42 Limitations, individual contributions, references, end (2:03:44)
 
 ## Repository structure
 
