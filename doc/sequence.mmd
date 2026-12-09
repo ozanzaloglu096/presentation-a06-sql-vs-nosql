@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    participant B as Browser
+    participant C as ProductController
+    participant S as CatalogueService
+    participant R as CatalogueRepository
+    participant DB as PostgreSQL / MongoDB
+    B->>C: POST /api/products (JSON)
+    C->>C: @Valid → 400 if invalid
+    C->>S: create(request)
+    S->>R: findCategory(categoryId)
+    R->>DB: SELECT … / find({_id})
+    DB-->>R: category or none
+    alt unknown category
+      S-->>C: InvalidReferenceException
+      C-->>B: 400 Bad Request + fieldErrors
+    else ok
+      S->>R: insertProduct(product)
+      R->>DB: INSERT (transaction) / insertOne
+      DB-->>R: stored
+      R-->>S: Product
+      S-->>C: Product
+      C-->>B: 201 Created + Location header
+    end

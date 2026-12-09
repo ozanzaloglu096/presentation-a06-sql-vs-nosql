@@ -1,0 +1,9 @@
+flowchart TD
+    Q1{"Is the data naturally<br/>read and written<br/>as one unit?"} -->|yes| Q2{"Are relations few<br/>and bounded (e.g. reviews)?"}
+    Q1 -->|no, many cross-entity queries| SQL["Relational / SQL"]
+    Q2 -->|yes| Q3{"Do you need multi-entity<br/>transactions and constraints<br/>enforced by the DB?"}
+    Q2 -->|"no, unbounded or many-to-many"| SQL
+    Q3 -->|yes| SQL
+    Q3 -->|no| DOC["Document database"]
+    SQL -.-> H["Hybrid: PostgreSQL JSONB<br/>for flexible attributes"]
+    DOC -.-> H2["Still validate in the application<br/>+ optional $jsonSchema validator"]

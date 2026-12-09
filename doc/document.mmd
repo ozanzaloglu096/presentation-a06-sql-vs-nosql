@@ -1,0 +1,8 @@
+flowchart LR
+    subgraph products["products collection — one document per product"]
+      D["{ _id: 'p-001',<br/>name, description,<br/>price: Decimal128, stock,<br/><b>category: { _id: 'books', name: 'Books' }</b> ← embedded snapshot<br/><b>tags: ['bestseller','databases']</b> ← array<br/><b>attributes: { author, pages, format }</b> ← flexible<br/><b>reviews: [ {author, rating, comment}, ... ]</b> ← embedded 1:N<br/>createdAt, updatedAt }"]
+    end
+    subgraph categories["categories collection"]
+      C["{ _id: 'books', name: 'Books', description }"]
+    end
+    D -. "reference by _id<br/>(not enforced by MongoDB)" .-> C

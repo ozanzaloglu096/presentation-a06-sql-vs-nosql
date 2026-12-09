@@ -1,0 +1,30 @@
+erDiagram
+    direction LR
+    CATEGORIES ||--o{ PRODUCTS : "1:N category_id"
+    PRODUCTS ||--o{ REVIEWS : "1:N product_id"
+    PRODUCTS ||--o{ PRODUCT_TAGS : "1:N product_id"
+    CATEGORIES {
+        varchar id PK
+        varchar name UK
+        text description
+    }
+    PRODUCTS {
+        varchar id PK
+        varchar name
+        numeric price "CHECK >= 0"
+        int stock "CHECK >= 0"
+        varchar category_id FK
+        jsonb attributes
+        timestamptz created_at
+    }
+    REVIEWS {
+        bigserial id PK
+        varchar product_id FK
+        varchar author
+        smallint rating "CHECK 1..5"
+        text comment
+    }
+    PRODUCT_TAGS {
+        varchar product_id PK
+        varchar tag PK
+    }

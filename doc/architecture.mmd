@@ -1,0 +1,11 @@
+flowchart LR
+    UI["Browser UI<br/>HTML / CSS / JavaScript<br/>(static, served by Spring Boot)"] -->|"JSON over HTTP<br/>/api/products"| C["ProductController<br/>@RestController + DTOs<br/>Bean Validation"]
+    subgraph Backend["Spring Boot 3 backend (Java 21)"]
+      C --> S["CatalogueService<br/>business rules"]
+      S --> P{{"CatalogueRepository<br/>(port / interface)"}}
+      P -->|"profile sql"| A1["SqlCatalogueRepository<br/>JdbcTemplate + Flyway"]
+      P -->|"profile mongo"| A2["MongoCatalogueRepository<br/>MongoDB Java driver"]
+      E["GlobalExceptionHandler<br/>400 / 404 JSON errors"] -.-> C
+    end
+    A1 --> DB1[("PostgreSQL 16<br/>tables, FK, JSONB")]
+    A2 --> DB2[("MongoDB 7<br/>product documents")]
