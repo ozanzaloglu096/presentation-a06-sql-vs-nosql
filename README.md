@@ -19,7 +19,7 @@ Together: domain model, comparison, slides and review of each other's code. Narr
 
 - GitHub repository (Ozan): https://github.com/ozanzaloglu096/presentation-a06-sql-vs-nosql
 - GitHub repository (Murat): https://github.com/murat79865/presentation-a06-sql-vs-nosql
-- YouTube recording (unlisted): YOUTUBE_URL
+- YouTube recording (unlisted): https://www.youtube.com/watch?v=ycOWsR3sjw4
 - PowerPoint (editable, full speaker notes): [presentation.pptx](presentation.pptx) – direct link: https://github.com/ozanzaloglu096/presentation-a06-sql-vs-nosql/blob/main/presentation.pptx
 - PDF copy (optional): [presentation.pdf](presentation.pdf)
 - Hosted demo: not available – local deployment only, see [Verification and deployment](#verification-and-deployment)
